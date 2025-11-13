@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Movie } from "../../types/movie";
 import { fetchMovies } from "../../services/movieService";
 import SearchBar from "../SearchBar/SearchBar";
@@ -16,7 +16,7 @@ function App() {
   const [page, setPage] = useState(1);
   const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null);
 
-  const { data, isError, isLoading } = useQuery({
+  const { data, isError, isLoading, isSuccess } = useQuery({
     queryKey: ["movie", query, page],
     queryFn: () => fetchMovies(query, page),
     enabled: !!query,
@@ -46,6 +46,12 @@ function App() {
 
   const hasResults = data?.results && data.results.length > 0;
 
+  useEffect(() => {
+    if (isSuccess && query && (!data?.results || data.results.length === 0)) {
+      toast("No movies found. Try another search.", { icon: "🔍" });
+    }
+  }, [isSuccess, data, query]);
+
   return (
     <>
       <SearchBar onSubmit={handleSearch} />
@@ -53,32 +59,22 @@ function App() {
       {isLoading && <Loader />}
       {isError && <ErrorMessage />}
 
-      {!isLoading && !isError && (
+      {!isLoading && !isError && hasResults && (
         <>
-          {hasResults ? (
-            <>
-              <MovieGrid movies={data!.results} onSelect={handleSelectMovie} />
+          <MovieGrid movies={data!.results} onSelect={handleSelectMovie} />
 
-              {data.total_pages > 1 && (
-                <ReactPaginate
-                  pageCount={data.total_pages}
-                  pageRangeDisplayed={5}
-                  marginPagesDisplayed={1}
-                  onPageChange={handlePageChange}
-                  forcePage={page - 1}
-                  containerClassName={css.pagination}
-                  activeClassName={css.active}
-                  nextLabel="→"
-                  previousLabel="←"
-                />
-              )}
-            </>
-          ) : (
-            query && (
-              <p>
-                No movies found. Try another search.
-              </p>
-            )
+          {data.total_pages > 1 && (
+            <ReactPaginate
+              pageCount={data.total_pages}
+              pageRangeDisplayed={5}
+              marginPagesDisplayed={1}
+              onPageChange={handlePageChange}
+              forcePage={page - 1}
+              containerClassName={css.pagination}
+              activeClassName={css.active}
+              nextLabel="→"
+              previousLabel="←"
+            />
           )}
         </>
       )}
